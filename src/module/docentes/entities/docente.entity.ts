@@ -1,10 +1,12 @@
 import {
   Column,
   CreateDateColumn,
+  Entity,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
 
+@Entity({ schema: 'docentes', name: 'docente' })
 export class Docente {
   @PrimaryGeneratedColumn()
   id: number;
