@@ -1,12 +1,5 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-} from '@nestjs/common';
+import { Controller, ParseIntPipe } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
 import { CreateDocenteDto } from '../dto/create-docente.dto';
 import { UpdateDocenteDto } from '../dto/update-docente.dto';
 import { DocentesService } from '../service/docentes.service';
@@ -15,28 +8,43 @@ import { DocentesService } from '../service/docentes.service';
 export class DocentesController {
   constructor(private readonly docentesService: DocentesService) {}
 
-  @Post()
-  create(@Body() createDocenteDto: CreateDocenteDto) {
-    return this.docentesService.create(createDocenteDto);
+  @MessagePattern({ cmd: 'get_all_teacher' })
+  async getAll() {
+    const docentes = await this.docentesService.getAll();
+
+    const datos = {
+      data: docentes,
+      count: docentes.length,
+    };
+
+    return datos;
   }
 
-  @Get()
-  findAll() {
-    return this.docentesService.findAll();
+  @MessagePattern({ cmd: 'get_one_teacher' })
+  getOne(@Payload(ParseIntPipe) id: number) {
+    return this.docentesService.getOne(id);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.docentesService.findOne(+id);
+  @MessagePattern({ cmd: 'create_teacher' })
+  async create(@Payload() docenteDto: CreateDocenteDto) {
+    const docente = await this.docentesService.create(docenteDto);
+
+    const datos = {
+      data: docente,
+      message: 'Docente creado correctamente',
+    };
+
+    return datos;
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateDocenteDto: UpdateDocenteDto) {
-    return this.docentesService.update(+id, updateDocenteDto);
+  @MessagePattern({ cmd: 'update_teacher' })
+  update(@Payload() payload: { id: number; updateDocente: UpdateDocenteDto }) {
+    const { id, updateDocente } = payload;
+    return this.docentesService.update(id, updateDocente);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.docentesService.remove(+id);
+  @MessagePattern({ cmd: 'remove_teacher' })
+  remove(@Payload(ParseIntPipe) id: number, payload: CreateDocenteDto) {
+    return this.docentesService.delete(id, payload);
   }
 }
